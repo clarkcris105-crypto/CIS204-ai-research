@@ -180,8 +180,7 @@ function prototypes shared by `main.c` and `helpers.c`.
 
 Contains the helper function definitions for displaying the menu,
 adding, displaying, searching, removing, sorting, saving, and loading
-game records. It also contains private functions for reading and
-validating input.
+game records. It also contains private functions for validating numeric values.
 
 **Data file: `games.txt`**
 
