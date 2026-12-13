@@ -16,11 +16,11 @@ typedef struct {
 } Game;
 
 void displayMenu(void);
-int addGame(Game **games, int *gameCount, int *capacity);
+int addGame(Game **games, int *gameCount, int *capacity, const Game *newGame);
 void displayGames(const Game *games, int gameCount);
 int searchGame(const Game *games, int gameCount, const char *title);
 void removeGame(Game *games, int *gameCount, int index);
-void saveGames(const Game *games, int gameCount);
+int saveGames(const Game *games, int gameCount);
 int loadGames(Game **games, int *gameCount, int *capacity);
 void sortGames(Game *games, int gameCount);
 

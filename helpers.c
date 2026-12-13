@@ -5,46 +5,7 @@
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
-
 #define INPUT_SIZE 256
-
-static int readLine(const char *prompt, char *buffer, size_t size) {
-    int ch;
-    size_t length;
-
-    printf("%s", prompt);
-    if (fgets(buffer, (int)size, stdin) == NULL) {
-        return 0;
-    }
-
-    length = strlen(buffer);
-    if (length > 0 && buffer[length - 1] == '\n') {
-        buffer[length - 1] = '\0';
-    } else {
-        while ((ch = getchar()) != '\n' && ch != EOF) {
-            /* Discard the rest of an overlong input line. */
-        }
-    }
-
-    return 1;
-}
-
-static void trimWhitespace(char *text) {
-    char *start = text;
-    size_t length;
-
-    while (isspace((unsigned char)*start)) {
-        start++;
-    }
-    if (start != text) {
-        memmove(text, start, strlen(start) + 1);
-    }
-
-    length = strlen(text);
-    while (length > 0 && isspace((unsigned char)text[length - 1])) {
-        text[--length] = '\0';
-    }
-}
 
 static int parseInt(const char *text, int *value) {
     char *end;
@@ -79,9 +40,7 @@ static int parseDouble(const char *text, double *value) {
     return 1;
 }
 
-static int containsSeparator(const char *text) {
-    return strchr(text, '|') != NULL;
-}
+
 
 void displayMenu(void) {
     printf("\n=== Video Game Collection Manager ===\n");
@@ -94,65 +53,37 @@ void displayMenu(void) {
     printf("0. Save and quit\n");
 }
 
-int addGame(Game **games, int *gameCount, int *capacity) {
-    Game newGame;
-    char input[INPUT_SIZE];
-    double price;
-    int year;
+int addGame(Game **games, int *gameCount, int *capacity, const Game *newGame) {
     Game *temporary;
 
-    if (!readLine("Game title: ", newGame.title, sizeof(newGame.title))) {
-        return 0;
-    }
-    trimWhitespace(newGame.title);
-    if (newGame.title[0] == '\0' || containsSeparator(newGame.title)) {
-        printf("Title cannot be empty or contain '|'. Game not added.\n");
-        return 0;
-    }
-
-    if (!readLine("Platform: ", newGame.platform, sizeof(newGame.platform))) {
-        return 0;
-    }
-    trimWhitespace(newGame.platform);
-    if (newGame.platform[0] == '\0' || containsSeparator(newGame.platform)) {
-        printf("Platform cannot be empty or contain '|'. Game not added.\n");
-        return 0;
-    }
-
-    if (!readLine("Price (0 or greater): ", input, sizeof(input)) ||
-        !parseDouble(input, &price) || price < 0.0) {
-        printf("Invalid price. Enter a number that is zero or greater.\n");
-        return 0;
-    }
-
-    if (!readLine("Release year: ", input, sizeof(input)) ||
-        !parseInt(input, &year) || year < 0) {
-        printf("Invalid release year. Enter a nonnegative whole number.\n");
+    if (newGame == NULL) {
         return 0;
     }
 
     if (*gameCount == *capacity) {
         int newCapacity = (*capacity == 0) ? INITIAL_CAPACITY : (*capacity * 2);
+
         temporary = realloc(*games, (size_t)newCapacity * sizeof(Game));
         if (temporary == NULL) {
             printf("Not enough memory to add another game.\n");
             return 0;
         }
+
         *games = temporary;
         *capacity = newCapacity;
     }
 
-    newGame.price = price;
-    newGame.releaseYear = year;
-    (*games)[*gameCount] = newGame;
+    (*games)[*gameCount] = *newGame;
     (*gameCount)++;
 
     printf("Game added successfully.\n");
     return 1;
 }
 
-void displayGames(const Game *games, int gameCount) {// WRITTEN WITHOUT AI}
+// WRITTEN WITHOUT AI
+void displayGames(const Game *games, int gameCount) {
     int i;
+    double totalValue = 0.0;
 
     if (gameCount == 0) {
         printf("Your collection is empty.\n");
@@ -160,11 +91,16 @@ void displayGames(const Game *games, int gameCount) {// WRITTEN WITHOUT AI}
     }
 
     printf("\nYour game collection:\n");
-    for (i = 0; i < gameCount; i++) {
-        printf("%d. %s | %s | $%.2f | %d\n",
-               i + 1, games[i].title, games[i].platform,
-               games[i].price, games[i].releaseYear);
-    }
+  for (i = 0; i < gameCount; i++) {
+    printf("%d. %s | %s | $%.2f | %d\n",
+           i + 1, games[i].title, games[i].platform,
+           games[i].price, games[i].releaseYear);
+
+    totalValue += games[i].price;
+}
+
+printf("Total collection value: $%.2f\n", totalValue);
+
 }
 
 int searchGame(const Game *games, int gameCount, const char *title) {
@@ -212,13 +148,14 @@ void sortGames(Game *games, int gameCount) {
     }
 }
 
-void saveGames(const Game *games, int gameCount) {
+int saveGames(const Game *games, int gameCount) {
     FILE *file = fopen(DATA_FILE, "w");
     int i;
+    int success = 1;
 
     if (file == NULL) {
         perror("Could not open games.txt for writing");
-        return;
+        return 0;
     }
 
     for (i = 0; i < gameCount; i++) {
@@ -226,80 +163,102 @@ void saveGames(const Game *games, int gameCount) {
                     games[i].title, games[i].platform,
                     games[i].price, games[i].releaseYear) < 0) {
             perror("Error writing games.txt");
+            success = 0;
             break;
         }
     }
 
     if (fclose(file) != 0) {
         perror("Error closing games.txt");
-    } else {
+        success = 0;
+    }
+
+    if (success) {
         printf("Saved %d game(s) to %s.\n", gameCount, DATA_FILE);
     }
-}
 
+    return success;
+}
+// Loads saved games from the data file.
 int loadGames(Game **games, int *gameCount, int *capacity) {
-    FILE *file = fopen(DATA_FILE, "r");
+    FILE *file;
     char line[INPUT_SIZE];
-    int loaded = 0;
+
+    file = fopen(DATA_FILE, "r");
 
     if (file == NULL) {
-        if (errno != ENOENT) {
-            perror("Could not open games.txt");
+        if (errno == ENOENT) {
+            return 0;
         }
-        return 0;
+
+        perror("Could not open games.txt");
+        return -1;
     }
 
     while (fgets(line, sizeof(line), file) != NULL) {
-        Game game;
+        Game newGame;
         char *title;
         char *platform;
-        char *priceText;
-        char *yearText;
-        char *newline = strchr(line, '\n');
-        double price;
-        int year;
-        Game *temporary;
+        char *price;
+        char *year;
 
-        if (newline != NULL) {
-            *newline = '\0';
-        }
+        line[strcspn(line, "\n")] = '\0';
 
         title = strtok(line, "|");
         platform = strtok(NULL, "|");
-        priceText = strtok(NULL, "|");
-        yearText = strtok(NULL, "|");
+        price = strtok(NULL, "|");
+        year = strtok(NULL, "|");
 
-        if (title == NULL || platform == NULL || priceText == NULL ||
-            yearText == NULL || strtok(NULL, "|") != NULL ||
-            strlen(title) >= sizeof(game.title) ||
-            strlen(platform) >= sizeof(game.platform) ||
-            !parseDouble(priceText, &price) || price < 0.0 ||
-            !parseInt(yearText, &year) || year < 0) {
-            printf("Skipping an invalid record in %s.\n", DATA_FILE);
+        if (title == NULL || platform == NULL ||
+            price == NULL || year == NULL) {
             continue;
         }
 
-        strcpy(game.title, title);
-        strcpy(game.platform, platform);
-        game.price = price;
-        game.releaseYear = year;
+        if (strlen(title) >= TITLE_SIZE ||
+            strlen(platform) >= PLATFORM_SIZE) {
+            continue;
+        }
+
+        strcpy(newGame.title, title);
+        strcpy(newGame.platform, platform);
+
+        if (!parseDouble(price, &newGame.price) ||
+            newGame.price < 0.0) {
+            continue;
+        }
+
+        if (!parseInt(year, &newGame.releaseYear) ||
+            newGame.releaseYear < 0) {
+            continue;
+        }
 
         if (*gameCount == *capacity) {
-            int newCapacity = (*capacity == 0) ? INITIAL_CAPACITY : (*capacity * 2);
-            temporary = realloc(*games, (size_t)newCapacity * sizeof(Game));
+            int newCapacity = (*capacity == 0)
+                ? INITIAL_CAPACITY : (*capacity * 2);
+
+            Game *temporary = realloc(
+                *games, (size_t)newCapacity * sizeof(Game));
+
             if (temporary == NULL) {
-                printf("Not enough memory to load more games.\n");
-                break;
+                printf("Not enough memory to load games.\n");
+                fclose(file);
+                return -1;
             }
+
             *games = temporary;
             *capacity = newCapacity;
         }
 
-        (*games)[*gameCount] = game;
+        (*games)[*gameCount] = newGame;
         (*gameCount)++;
-        loaded++;
+    }
+
+    if (ferror(file)) {
+        perror("Error reading games.txt");
+        fclose(file);
+        return -1;
     }
 
     fclose(file);
-    return loaded;
+    return *gameCount;
 }

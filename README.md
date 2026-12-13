@@ -1,84 +1,137 @@
-# C Programming Final Project – Video Game Collection Manager
-
-> **Student note:** This is a working project draft. Your instructor says the initial design must be your own work. Review this document, change the design choices to match your own thinking, and make sure you can explain every section before submitting it.
+# C Programming Final Project -- Video Game Collection Manager
 
 ## 1. Program Purpose
 
-**Identify a problem that will be solved by your program?**
+**What problem will the program solve?**
 
-Keeping track of a video game collection can become difficult as the collection grows. A person may forget which games they own, which platform each game uses, or how much they paid.
+Keeping track of a video game collection can become difficult as the
+collection grows. A person may forget which games they own, which
+platform each game uses, or how much each game cost.
 
-**What will someone use your program to do?**
+**What will someone use the program to do?**
 
-A user can add games, view the collection, search for a game by title, remove a game, and sort the collection alphabetically.
+A user can add games, view the collection, search for a game by title,
+remove a game, and sort the collection alphabetically.
 
-**How does your program solve this problem?**
+**How does the program solve this problem?**
 
-The program stores each game as a record in a dynamically growing array. It can save the records to `games.txt` and load them again the next time the program starts.
+The program stores each game as a record in a dynamically growing array.
+It saves the records in `games.txt` and loads them again when the
+program starts. This lets the user keep the collection between program
+runs.
 
 ## 2. Input, Output, and Memory Management
 
-**What input(s) will a user need to provide?**
+**What input will a user need to provide?**
 
-The user enters a menu choice. When adding a game, the user enters its title, platform, price, and release year. When searching, the user enters a title. When removing, the user enters the number of the game to remove.
+The user enters a menu choice. To add a game, the user enters its title,
+platform, price, and release year. The program puts those values into a
+`Game` record and passes that record to `addGame()`. To search, the user
+enters a title. To remove a game, the user enters the number shown
+beside that game in the collection.
 
 **What output is the program expected to generate?**
 
-The program displays a menu, game records, search results, and messages confirming additions or removals. It also displays validation and file-error messages when needed.
+The program displays a menu and the games in the collection. It also
+displays search results, messages confirming additions or removals, the
+total value of the collection, and messages for invalid input or file
+errors.
 
-**What variables will your program need to define?**
+**What variables will the program need?**
 
-- `int choice` – the selected menu option.
-- `int gameCount` – the number of records currently stored.
-- `int capacity` – the number of records the allocated array can hold.
-- `Game *games` – pointer to the dynamically allocated array.
-- `Game newGame` – temporary record being entered.
-- `char input[128]` – temporary input buffer.
-- `double price` – the game's price.
-- `int releaseYear` – the game's release year.
-- `int index` – a record's position in the array.
+-   `int choice` -- stores the menu option selected by the user.
+-   `int gameCount` -- stores how many game records are currently in the
+    array.
+-   `int capacity` -- stores how many records can fit in the allocated
+    array.
+-   `Game *games` -- points to the dynamically allocated array of games.
+-   `Game newGame` -- holds the information for the game currently being
+    entered.
+-   `char input[128]` -- temporarily holds text entered by the user.
+-   `double price` -- holds the price entered for the new game before it
+    is stored in the record.
+-   `int releaseYear` -- holds the release year entered for the new
+    game.
+-   `int index` -- identifies a game's position in the array.
 
-**Identify which of your program's data will live on the stack and which data will live on the heap? Explain why.**
+**Which data will live on the stack and which data will live on the
+heap? Explain why.**
 
-Local variables such as `choice`, `gameCount`, `capacity`, `newGame`, and the input buffer are automatic local variables and normally live on the stack. The array of `Game` records is allocated on the heap with `malloc()` and expanded with `realloc()`. The heap is appropriate because the number of games is not known in advance and can change while the program runs. The pointer variable itself is local, but the memory it points to is on the heap.
+Local variables such as `choice`, `gameCount`, `capacity`, `newGame`,
+and the input buffer are automatic local variables and normally live on
+the stack. The array of `Game` records lives on the heap because the
+program allocates it with `malloc()` and can make it larger with
+`realloc()`. The number of games can change while the program runs, so
+allocating the array on the heap allows it to grow when needed. The
+`games` pointer itself is a local variable; the memory it points to is
+on the heap.
 
-**Estimate how many bytes your program will need to hold 10 records and 1,000 records. Show the arithmetic you used.**
+**Estimate how many bytes the program will need to hold 10 records and
+1,000 records. Show the arithmetic.**
 
-The structure has `title[50]`, `platform[30]`, `double price`, and `int releaseYear`. Assuming 1 byte per `char`, 8 bytes per `double`, and 4 bytes per `int`, the member-size estimate is:
+The `Game` structure has `title[50]`, `platform[30]`, a `double` price,
+and an `int` release year. Assuming 1 byte per `char`, 8 bytes per
+`double`, and 4 bytes per `int`, the estimate is:
 
 `50 + 30 + 8 + 4 = 92 bytes per record`
 
-- 10 records: `92 × 10 = 920 bytes`
-- 1,000 records: `92 × 1,000 = 92,000 bytes`
+-   10 records: `92 × 10 = 920 bytes`
+-   1,000 records: `92 × 1,000 = 92,000 bytes`
 
-These are estimates. The compiler may add structure padding for alignment, so the actual size should be checked with `sizeof(Game)` in Part 2. The estimate also excludes array-management overhead and unused capacity.
+These are estimates. The compiler may add padding to align structure
+members, so the actual size can be checked with `sizeof(Game)`. These
+estimates do not include array-management overhead or unused capacity.
 
 ## 3. Functions Needed
 
 The program will use these functions:
 
-1. `void displayMenu(void);` – displays the menu.
-2. `int addGame(Game **games, int *gameCount, int *capacity);` – asks for a game, grows the array if needed, and adds the record. It changes the array and count through pointers.
-3. `void displayGames(const Game *games, int gameCount);` – displays all records.
-4. `int searchGame(const Game *games, int gameCount, const char *title);` – searches for a title and returns its index or `-1`.
-5. `void removeGame(Game *games, int *gameCount, int index);` – removes a record by shifting later records.
-6. `void saveGames(const Game *games, int gameCount);` – saves records to `games.txt`.
-7. `int loadGames(Game **games, int *gameCount, int *capacity);` – loads records from `games.txt` and grows the array as needed.
-8. `void sortGames(Game *games, int gameCount);` – sorts records alphabetically by title.
+1.  `void displayMenu(void);` -- displays the available menu choices.
+2.  `int addGame(Game **games, int *gameCount, int *capacity, const Game *newGame);`
+    -- adds the game record received from `main()`. It grows the array
+    with `realloc()` when the current capacity is full. It returns a
+    success or failure value.
+3.  `void displayGames(const Game *games, int gameCount);` -- loops
+    through the records and displays each game. It also calculates and
+    displays the total value of the collection.
+4.  `int searchGame(const Game *games, int gameCount, const char *title);`
+    -- searches for a title and returns its array index, or `-1` if the
+    title is not found.
+5.  `void removeGame(Game *games, int *gameCount, int index);` --
+    removes a record by shifting the later records one position to the
+    left and reducing the record count.
+6.  `int saveGames(const Game *games, int gameCount);` -- writes the
+    records to `games.txt`. It returns a success or failure value so the
+    program can report if the file could not be opened or saved.
+7.  `int loadGames(Game **games, int *gameCount, int *capacity);` --
+    reads records from `games.txt`, grows the array when needed, and
+    returns the number of records loaded.
+8.  `void sortGames(Game *games, int gameCount);` -- sorts the records
+    alphabetically by game title.
 
-**Pointer function:** `addGame()` and `loadGames()` update the array, count, and capacity through pointers.
+**Pointer function:** `addGame()` and `loadGames()` use pointer
+parameters to update the array, record count, and capacity in `main()`.
 
-**Search function:** `searchGame()` searches for a title.
+**Return-value functions:** `searchGame()` returns a matching record's
+index or `-1`. `saveGames()` returns a status value to show whether
+saving succeeded. `loadGames()` returns the number of records loaded.
 
-**Sort function:** `sortGames()` sorts the records alphabetically.
+**Search function:** `searchGame()` checks the game titles to find the
+requested title.
 
-Function I will write myself without AI: displayGames(). I will write this function myself. It will loop through the game records, display each game, and calculate the total value of the collection.
+**Sort function:** `sortGames()` puts the game records in alphabetical
+order by title.
+
+**Function I will write myself without AI:** `displayGames()`. I will
+write this function myself. It will use a loop to go through the game
+records, display each game, and calculate the total value of the
+collection.
 
 ## 4. Data Structures
 
-**Define a simple struct to use in your program.**
+**Define a simple struct to use in the program.**
 
-```c
+``` c
 typedef struct {
     char title[50];
     char platform[30];
@@ -87,31 +140,50 @@ typedef struct {
 } Game;
 ```
 
-This structure represents one video game. The title and platform are strings, while price and release year are numeric values.
+The `Game` structure keeps the information for one game together in one
+record. The title and platform are character arrays for text. The price
+and release year are numeric values.
 
-**Why does a growing array fit your program better than a fixed-size array?**
+**Why does a growing array fit the program better than a fixed-size
+array?**
 
-The user may own a small or large number of games, and the program does not know the final number when it starts. A dynamic array can grow with `realloc()` as records are added. A fixed-size array would impose an arbitrary maximum.
+The program cannot know in advance how many games the user will enter. A
+dynamic array can start with space for four records and grow with
+`realloc()` when more space is needed. A fixed-size array would limit
+the collection to a set number of games, even if the user wanted to add
+more.
 
-**Name one situation where a linked list would be the better choice.**
+**Name one situation where a linked list would be a better choice.**
 
-A linked list could be a better choice if records were frequently inserted and removed in the middle of a very large collection, because those operations would not require shifting every later array element. A linked list would have additional pointer and memory-allocation overhead.
+A linked list could be a better choice if a very large collection needed
+frequent insertions and removals in the middle. A linked list can make
+those changes without shifting all the later records. For this program,
+an array is simpler because the collection is also displayed and sorted,
+and the program can access records by index.
 
 ## 5. File Responsibilities
 
-**main.c**
+**`main.c`**
 
-Contains `main()`, initializes the array, loads saved records, displays the menu, calls the helper functions, saves changes, and frees allocated memory before exiting.
+Contains `main()`. It initializes the array pointer, record count, and
+capacity; loads saved records; gets the user's menu choice and game
+information; calls the helper functions; saves changes; and frees the
+allocated array before exiting.
 
-**helpers.h**
+**`helpers.h`**
 
-Contains the `Game` structure definition, required standard-library includes, and function prototypes shared by `main.c` and `helpers.c`.
+Contains the `Game` structure, constants such as the initial array
+capacity and data-file name, required standard-library includes, and
+function prototypes shared by `main.c` and `helpers.c`.
 
-**helpers.c**
+**`helpers.c`**
 
-Contains the function definitions for menu display, adding, displaying, searching, removing, sorting, saving, and loading game records. It also contains private input and validation helpers.
+Contains the helper function definitions for displaying the menu,
+adding, displaying, searching, removing, sorting, saving, and loading
+game records. It also contains private functions for reading and
+validating input.
 
-**Data file: games.txt**
+**Data file: `games.txt`**
 
 Stores one game per line. Each line uses this format:
 
@@ -119,38 +191,103 @@ Stores one game per line. Each line uses this format:
 
 Example:
 
-```text
+``` text
 Minecraft|PC|29.99|2011
 Grand Theft Auto V|PlayStation|39.99|2013
 ```
 
-The program does not allow `|` inside a title or platform because that character separates fields.
+The vertical bar (`|`) separates the four fields, so the program does
+not allow that character inside a title or platform.
 
 ## 6. Test Plan
 
-| Test case | Input | Expected output | Why the case matters |
-|---|---|---|---|
-| Normal input | Choose Add and enter `Minecraft`, `PC`, `29.99`, `2011`; then view games. | The game is added and displayed with the entered details. | Confirms the normal add-and-view workflow. |
-| Boundary value | Add a game with a price of `0.00` and a valid year. | The record is accepted and its price displays as `$0.00`. | Confirms that zero is treated as a valid price. |
-| Invalid input | Type `abc` at the menu prompt. | The program reports an invalid choice and displays the menu again. | Checks that nonnumeric menu input does not crash the program. |
-| Empty collection | Start with no `games.txt` file and choose View or Search. | The program reports that the collection is empty or no match was found. | Checks empty-list behavior. |
-| Array growth | Add at least 12 games. | All records can be displayed; the array capacity grows beyond its initial allocation. | Exercises `realloc()` rather than only the initial allocation. |
-| Save and reload | Add a game, quit, start the program again, and view the collection. | The previously added game appears after restart. | Confirms persistent file storage. |
-| Search and not found | Search for a title that is not in the collection. | The program reports that no matching game was found. | Checks the unsuccessful search path. |
-| Remove a record | Remove a displayed game by its list number, then view the collection. | The selected game is gone and the other records remain. | Checks removal and array shifting. |
+  ----------------------------------------------------------------------------------------------------------
+  Test case         Input             Expected output                                      Why the case
+                                                                                           matters
+  ----------------- ----------------- ---------------------------------------------------- -----------------
+  Normal input      Choose Add and    The game is added and displayed with the entered     Confirms the
+                    enter             details.                                             normal
+                    `Minecraft`,                                                           add-and-view
+                    `PC`, `29.99`,                                                         workflow.
+                    and `2011`; then                                                       
+                    view the                                                               
+                    collection.                                                            
+
+  Boundary value    Add a game with a The record is accepted and its price displays as     Confirms that
+                    price of `0.00`   `$0.00`.                                             zero is treated
+                    and a valid                                                            as a valid price.
+                    release year.                                                          
+
+  Invalid input     Type `abc` at the The program displays                                 Checks that
+                    menu prompt.      `Invalid menu choice. Enter a number from 0 to 6.`   nonnumeric menu
+                                      and shows the menu again.                            input does not
+                                                                                           crash the
+                                                                                           program.
+
+  Empty collection  Start with an     The program displays exactly:                        Checks the
+                    empty collection  `Your collection is empty.`                          program's
+                    and choose View                                                        behavior when
+                    All Games.                                                             there are no
+                                                                                           records to
+                                                                                           display.
+
+  Array growth      Start with an     The array grows from 4 to 8 records of capacity, and Confirms that
+                    empty collection  all 5 games can be displayed.                        `realloc()`
+                    and an initial                                                         expands the array
+                    capacity of 4.                                                         after the initial
+                    Add 5 games.                                                           four spaces are
+                                                                                           filled.
+
+  Save and reload   Add a game, quit, The previously added game appears after the program  Confirms that
+                    start the program restarts.                                            records are saved
+                    again, and view                                                        in and loaded
+                    the collection.                                                        from the data
+                                                                                           file.
+
+  Search and not    Search for a      The program displays `No matching game was found.`   Checks the
+  found             title that is not                                                      unsuccessful
+                    in the                                                                 search path.
+                    collection.                                                            
+
+  Remove a record   Remove a          The selected game is gone and the other records      Checks removal
+                    displayed game by remain.                                              and shifting the
+                    its list number,                                                       remaining array
+                    then view the                                                          records.
+                    collection.                                                            
+  ----------------------------------------------------------------------------------------------------------
 
 ## 7. Research Plan
 
-I plan to use AI as a coding assistant while still reviewing and testing the C program myself. I will begin with the project design and use the assignment requirements to decide what information each game record needs and what operations the program should support. As I code, I will ask AI for help with one function or one programming concept at a time instead of asking it to create the entire project without explanation.
+I will use AI as a coding assistant while still reviewing and testing
+the C program myself. I will work through the assignment requirements
+and make sure I understand the purpose of each function and data
+structure before using it in the program.
 
-I will use AI to review how the `Game` structure is declared and how an array of structures is allocated dynamically. I will ask for explanations of pointers, pointer parameters, `malloc()`, `realloc()`, and `free()` because incorrect memory management can cause crashes or memory leaks. I will also ask for help with reading user input safely, validating numeric values, and handling file operations with `fopen()`, `fgets()`, and `fprintf()`.
+I will use AI to help explain pointers, arrays of structures,
+`malloc()`, `realloc()`, and `free()`. I will also ask for explanations
+of safe input, validation, and file operations such as `fopen()`,
+`fgets()`, and `fprintf()`. I will review suggestions and compare them
+with class examples instead of assuming generated code is correct.
 
-After each major function is added, I will compile the program and test it before moving on. I will use the test plan in this README to check normal input, boundary values, invalid input, an empty collection, array growth, searching, removing, and saving data between program runs. If I receive a compiler error or unexpected output, I will give AI the relevant code and exact error message and ask it to explain the cause. I will then review the suggested correction, make sure I understand it, and run the test again. I will not assume generated code is automatically correct. I will compare it with class examples and keep screenshots of my AI questions, responses, code changes, and test results as documentation of my process.
+After adding or changing a function, I will compile the program and test
+it. I will use the test plan in this README to check normal input,
+boundary values, invalid input, an empty collection, array growth,
+searching, removing, and saving data between program runs. If I get a
+compiler error or unexpected output, I will provide the relevant code
+and error message and ask for an explanation. I will make sure I
+understand any correction and test the program again. I will keep
+screenshots of the AI questions and responses, code changes, and test
+results as documentation of my work.
 
 **Example AI prompts:**
 
-1. "Explain how a pointer to a struct array works in C, using a small example."
-2. "Review this `realloc()` code and explain how to avoid losing the original pointer if allocation fails."
-3. "Help me write and understand a function that searches an array of Game structures by title."
-4. "Explain how to read and write pipe-separated records in a text file in C."
-5. "Here is my compiler error and the function that caused it. Explain the problem and suggest a correction."
+1.  "Explain how a pointer to an array of structures works in C, using a
+    small example."
+2.  "Explain how to use `realloc()` without losing the original pointer
+    if memory allocation fails."
+3.  "Explain how a function can receive a structure as a parameter and
+    add it to a dynamic array."
+4.  "Explain how to read and write pipe-separated records in a text file
+    in C."
+5.  "Here is my compiler error and the function that caused it. Explain
+    the problem and how I can correct it."

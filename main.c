@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-int main(void) { // WRITTEN WITHOUT AI // Load saved games from the data file.
+int main(void) {  // Load saved games from the data file.
 
 // Display the menu repeatedly until the user chooses to quit.
 
@@ -17,7 +17,7 @@ int main(void) { // WRITTEN WITHOUT AI // Load saved games from the data file.
 
 // Save the games to the data file before quitting.
 
-// Free the dynamically allocated game array.}
+// Free the dynamically allocated game array.
     Game *games = NULL;
     int gameCount = 0;
     int capacity = 0;
@@ -30,9 +30,10 @@ int main(void) { // WRITTEN WITHOUT AI // Load saved games from the data file.
     } else {
         printf("No saved games were loaded.\n");
     }
-
-    while (choice != 0) {
-        char input[128];
+// WRITTEN WITHOUT AI
+while (choice != 0) {
+    char input[128];
+        
 
         displayMenu();
         printf("Choose an option: ");
@@ -56,11 +57,46 @@ int main(void) { // WRITTEN WITHOUT AI // Load saved games from the data file.
         }
 
         switch (choice) {
-            case 1:
-                if (addGame(&games, &gameCount, &capacity)) {
-                    saveGames(games, gameCount);
-                }
-                break;
+            case 1: {
+    Game newGame;
+
+    printf("Enter game title: ");
+    if (fgets(newGame.title, sizeof(newGame.title), stdin) == NULL) {
+        printf("Could not read game title.\n");
+        break;
+    }
+    newGame.title[strcspn(newGame.title, "\n")] = '\0';
+
+    printf("Enter platform: ");
+    if (fgets(newGame.platform, sizeof(newGame.platform), stdin) == NULL) {
+        printf("Could not read platform.\n");
+        break;
+    }
+    newGame.platform[strcspn(newGame.platform, "\n")] = '\0';
+
+    printf("Enter price: ");
+    if (fgets(input, sizeof(input), stdin) == NULL ||
+        sscanf(input, "%lf", &newGame.price) != 1 ||
+        newGame.price < 0.0) {
+        printf("Invalid price.\n");
+        break;
+    }
+
+    printf("Enter release year: ");
+    if (fgets(input, sizeof(input), stdin) == NULL ||
+        sscanf(input, "%d", &newGame.releaseYear) != 1 ||
+        newGame.releaseYear < 0) {
+        printf("Invalid release year.\n");
+        break;
+    }
+
+    if (addGame(&games, &gameCount, &capacity, &newGame)) {
+        if (!saveGames(games, gameCount)) {
+            printf("Warning: Could not save the collection.\n");
+        }
+    }
+    break;
+}
 
             case 2:
                 displayGames(games, gameCount);
